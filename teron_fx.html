@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080f19"><title>てろん FX</title>
+<style>
+:root{--bg:#080f19;--panel:#101e2c;--line:#24445a;--fg:#eaf7ff;--muted:#91aebe;--accent:#65dfff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px system-ui,-apple-system,sans-serif;padding:env(safe-area-inset-top) 14px calc(24px + env(safe-area-inset-bottom));max-width:760px;margin:auto}
+header{text-align:center;padding:18px 0 12px}h1{margin:0;color:var(--accent);font-size:32px;letter-spacing:.08em}header small{color:var(--muted);letter-spacing:.18em}
+section{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;margin:12px 0}h2{font-size:17px;margin:0 0 12px;color:var(--accent)}
+button,.filebtn,select,input[type=range]{font:inherit}button,.filebtn{border:1px solid #3a718d;border-radius:12px;background:#16344a;color:var(--fg);padding:12px 14px;min-height:46px;font-weight:650}button:active,.filebtn:active{transform:scale(.98)}button.primary{background:#075875;border-color:var(--accent)}button.active{background:#075875;box-shadow:0 0 0 1px var(--accent) inset}button:disabled{opacity:.4}
+.controls{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.wide{width:100%}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{flex:1}.muted{color:var(--muted);font-size:13px}.status{color:var(--accent);font-size:13px;min-height:20px;margin-top:8px}
+input[type=file]{display:none}input[type=range]{width:100%;accent-color:var(--accent)}select{background:#0a1722;color:var(--fg);border:1px solid var(--line);padding:10px;border-radius:10px;max-width:100%}
+.track{border-top:1px solid var(--line);padding:10px 0}.trackhead{display:flex;gap:8px;align-items:center;justify-content:space-between}.trackname{font-weight:700;overflow-wrap:anywhere}.track small{color:var(--muted)}
+.fxgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.fx{display:flex;flex-direction:column;gap:5px;text-align:left}.fx span{font-size:12px;color:var(--muted);font-weight:400}
+label{display:block;margin:8px 0 4px}.pill{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:4px 9px;color:var(--muted);font-size:12px}
+#meter{height:8px;background:#203342;border-radius:99px;overflow:hidden}#meter>i{display:block;height:100%;width:0;background:var(--accent)}
+footer{color:var(--muted);font-size:12px;text-align:center;padding:12px}
+@media(min-width:600px){body{padding-left:22px;padding-right:22px}.fxgrid{grid-template-columns:repeat(4,1fr)}}
+</style></head>
+<body>
+<header><h1 id="brand">てろん FX</h1><small>AUDIO CREATIVE STUDIO</small></header>
+
+<section><h2>1. 音源を選ぶ</h2>
+<label class="filebtn wide" for="files">音源ファイルを選択（MP3 / WAV・複数可）</label><input id="files" type="file" accept="audio/*,.mp3,.wav" multiple>
+<label class="filebtn wide" style="margin-top:8px" for="zip">ステム ZIP を選択</label><input id="zip" type="file" accept=".zip,application/zip">
+<div class="row" style="margin-top:8px"><button id="demo">デモ音を読み込む</button><button id="clear">音源をクリア</button></div>
+<div id="loadstatus" class="status">音源を選ぶか、デモ音を読み込んでください。</div><div id="tracks"></div>
+</section>
+
+<section><h2>2. 再生</h2><div class="controls">
+<button id="play" class="primary">▶ 再生</button><button id="pause">⏸ 一時停止</button><button id="rewind">↶ 頭出し</button></div>
+<label>再生位置 <span id="clock" class="pill">00:00 / 00:00</span></label><input id="seek" type="range" min="0" max="1000" value="0">
+<div class="muted">出力ピーク監視</div><div id="meter"><i></i></div>
+<div class="status" id="playstatus">停止中</div>
+</section>
+
+<section><h2>3. 対象パート</h2><select id="target" class="wide"><option value="all">全体</option></select><div class="muted" style="margin-top:7px">選択したパート、または全体にエフェクトを適用します。</div></section>
+
+<section><h2>4. エフェクト</h2><div class="fxgrid" id="fxgrid">
+<button class="fx" data-fx="megaphone">1 拡声器<span>中音域を強調</span></button>
+<button class="fx" data-fx="echo">2 エコー<span>語尾を反復</span></button>
+<button class="fx" data-fx="reverb">3 リバーブ<span>空間の響き</span></button>
+<button class="fx" data-fx="lowpass">4 ローパス<span>高音をカット</span></button>
+<button class="fx" data-fx="highpass">5 ハイパス<span>低音をカット</span></button>
+<button class="fx" data-fx="stutter">6 スタッター（長押し）<span>直前の音を反復</span></button>
+<button class="fx" data-fx="glitch">7 グリッチ（長押し）<span>短い断片を切替</span></button>
+<button class="fx" data-fx="tapestop">8 テープストップ（長押し）<span>速度と音程を下げて停止</span></button>
+</div>
+<label>強さ <span id="strengthval">50%</span></label><input id="strength" type="range" min="0" max="100" value="50">
+<label>エコー／残響の混合 <span id="mixval">20%</span></label><input id="mix" type="range" min="0" max="80" value="20">
+<label>カットオフ <span id="cutval">1200 Hz</span></label><input id="cutoff" type="range" min="100" max="10000" value="1200">
+<div class="status" id="fxstatus">エフェクトはすべてオフです。</div></section>
+
+<section><h2>5. 演出・操作を記録</h2>
+<div class="row"><button id="record" class="primary">● 記録 OFF</button><button id="undo">直前の操作を取り消す</button></div>
+<div class="row" style="margin-top:8px"><button id="fade">徐々に抜く</button><button id="restore">一斉復帰</button></div>
+<div class="row" style="margin-top:8px"><button id="release">全効果を解除</button><button id="clearlog">記録を全消去</button></div>
+<div id="log" class="muted" style="margin-top:10px">記録 0 件</div>
+</section>
+
+<section><h2>6. WAV 保存</h2><button id="render" class="primary wide">WAV を生成して試聴</button>
+<div id="exportstatus" class="status">書き出し前に試聴できます。</div><audio id="preview" controls style="width:100%;margin-top:8px;display:none"></audio>
+<a id="download" class="filebtn wide" style="display:none;text-align:center;text-decoration:none;margin-top:8px">WAV をダウンロード</a>
+</section>
+
+<section><h2>設定</h2><label>アプリ表示名</label><input id="name" value="てろん" style="width:100%;padding:10px;border-radius:10px;background:#0a1722;color:white;border:1px solid var(--line)">
+<label>アクセントカラー</label><input id="color" type="color" value="#65dfff" style="width:100%;height:42px">
+<button id="apply" class="wide" style="margin-top:8px">設定を適用</button>
+</section>
+<footer>音源はこのブラウザ内で処理します。サーバーへのアップロードは行いません。長時間・多数ステムは端末のメモリにより処理できない場合があります。</footer>
+
+<script>
+(()=>{
+const $=id=>document.getElementById(id);let ctx=null,master=null,tracks=[],playing=false,startedAt=0,offset=0,timer=null,recording=false,logs=[],active={},held=null,holdTimer=null,renderedUrl=null,peakAnalyser=null;
+const names={vocal:"ボーカル",chorus:"コーラス",drum:"ドラム",bass:"ベース",guitar:"ギター",keys:"鍵盤",other:"その他"};
+function audio(){if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();master=ctx.createGain();peakAnalyser=ctx.createAnalyser();peakAnalyser.fftSize=256;master.connect(peakAnalyser);peakAnalyser.connect(ctx.destination)}if(ctx.state==="suspended")ctx.resume();return ctx}
+function now(){return playing?offset+(audio().currentTime-startedAt):offset}
+function fmt(s){s=Math.max(0,s||0);return `${String(Math.floor(s/60)).padStart(2,"0")}:${String(Math.floor(s%60)).padStart(2,"0")}`}
+function classify(n){let s=n.toLowerCase();if(/vocal|voice|lead|歌|ボーカル/.test(s))return"vocal";if(/chorus|back|ハモ|コーラス/.test(s))return"chorus";if(/drum|perc|kick|snare|ドラム/.test(s))return"drum";if(/bass|ベース/.test(s))return"bass";if(/guitar|ギター/.test(s))return"guitar";if(/piano|keys|keyboard|鍵盤/.test(s))return"keys";return"other"}
+function buildTrack(name,buffer,category){let c=audio(),src=c.createBufferSource(),gain=c.createGain(),filters={};src.buffer=buffer;src.loop=false;src.connect(gain);gain.connect(master);let t={name,buffer,category:category||classify(name),gain,src,volume:1,mute:false,solo:false,fx:{},nodes:[],started:0};tracks.push(t);return t}
+function stopSources(){tracks.forEach(t=>{try{t.src.stop()}catch(e){};t.src.disconnect();t.nodes.forEach(n=>{try{n.disconnect()}catch(e){}});t.nodes=[]})}
+function chain(t){let c=audio(),node=t.src;const fx=t.fx;
+if(fx.megaphone){let f=c.createBiquadFilter();f.type="peaking";f.frequency.value=1200;f.Q.value=.8;f.gain.value=7*fx.megaphone;node.connect(f);node=f;t.nodes.push(f)}
+if(fx.lowpass||fx.highpass){let f=c.createBiquadFilter();f.type=fx.lowpass?"lowpass":"highpass";f.frequency.value=fx.lowpass?Number($("cutoff").value):Math.max(80,Number($("cutoff").value)/4);node.connect(f);node=f;t.nodes.push(f)}
+if(fx.echo){let d=c.createDelay(1);d.delayTime.value=.28;let fb=c.createGain();fb.gain.value=Math.min(.8,.25*fx.echo);let wet=c.createGain();wet.gain.value=Number($("mix").value)/100;let dry=c.createGain();node.connect(dry);node.connect(d);d.connect(wet);d.connect(fb);fb.connect(d);dry.connect(t.gain);wet.connect(t.gain);t.nodes.push(d,fb,wet,dry);return}
+if(fx.reverb){let con=c.createConvolver(),len=2*c.sampleRate,ir=c.createBuffer(2,len,c.sampleRate);for(let ch=0;ch<2;ch++){let a=ir.getChannelData(ch);for(let i=0;i<len;i++)a[i]=(Math.random()*2-1)*Math.pow(1-i/len,3)}con.buffer=ir;let wet=c.createGain(),dry=c.createGain();wet.gain.value=Number($("mix").value)/100;node.connect(dry);node.connect(con);con.connect(wet);dry.connect(t.gain);wet.connect(t.gain);t.nodes.push(con,wet,dry);return}
+node.connect(t.gain)}
+function schedule(){let c=audio(),time=c.currentTime;tracks.forEach(t=>{t.src=c.createBufferSource();t.src.buffer=t.buffer;t.gain=c.createGain();let solo=tracks.some(x=>x.solo);t.gain.gain.value=(t.mute||(solo&&!t.solo)?0:t.volume);t.src.connect(t.gain);t.fx=t.fx||{};chain(t);t.src.start(0,Math.min(offset,t.buffer.duration));t.started=time})}
+function start(){if(!tracks.length){$("playstatus").textContent="先に音源を選んでください。";return}audio();if(playing)return;stopSources();schedule();startedAt=ctx.currentTime;playing=true;$("playstatus").textContent="再生中";$("play").textContent="▶ 再生中";tick()}
+function pause(){if(!playing)return;offset=now();playing=false;stopSources();clearInterval(timer);$("playstatus").textContent="一時停止"}
+function tick(){clearInterval(timer);timer=setInterval(()=>{let t=now(),dur=Math.max(...tracks.map(x=>x.buffer.duration));$("seek").value=dur?Math.min(1000,t/dur*1000):0;$("clock").textContent=fmt(t)+" / "+fmt(dur);if(t>=dur){pause();offset=0}meter()},80)}
+function meter(){if(!peakAnalyser)return;let a=new Uint8Array(peakAnalyser.frequencyBinCount);peakAnalyser.getByteTimeDomainData(a);let p=Math.max(...a.map(x=>Math.abs(x-128)))/128;$("meter").firstElementChild.style.width=Math.min(100,p*100)+"%"}
+function seek(v){let dur=Math.max(0,...tracks.map(t=>t.buffer.duration));let was=playing;pause();offset=dur*v/1000;if(was)start();else{$("clock").textContent=fmt(offset)+" / "+fmt(dur)}}
+function renderTracks(){let el=$("tracks");el.innerHTML="";$("target").innerHTML='<option value="all">全体</option>';tracks.forEach((t,i)=>{let op=document.createElement("option");op.value=i;op.textContent=t.name;$("target").append(op);let d=document.createElement("div");d.className="track";d.innerHTML=`<div class="trackhead"><span class="trackname"></span><select aria-label="パート分類"><option value="vocal">ボーカル</option><option value="chorus">コーラス</option><option value="drum">ドラム</option><option value="bass">ベース</option><option value="guitar">ギター</option><option value="keys">鍵盤</option><option value="other">その他</option></select></div><div class="row"><button class="mute">ミュート</button><button class="solo">ソロ</button></div><label>音量 <span class="voltxt">100%</span></label><input class="vol" type="range" min="0" max="150" value="100">`;d.querySelector(".trackname").textContent=t.name;d.querySelector("select").value=t.category;d.querySelector("select").onchange=e=>t.category=e.target.value;d.querySelector(".mute").onclick=()=>{t.mute=!t.mute;d.querySelector(".mute").classList.toggle("active",t.mute);applyVolumes();log("mute",i,t.mute)};d.querySelector(".solo").onclick=()=>{t.solo=!t.solo;d.querySelector(".solo").classList.toggle("active",t.solo);applyVolumes();log("solo",i,t.solo)};d.querySelector(".vol").oninput=e=>{t.volume=+e.target.value/100;d.querySelector(".voltxt").textContent=e.target.value+"%";applyVolumes();log("volume",i,t.volume)};el.append(d)})}
+function applyVolumes(){let solo=tracks.some(t=>t.solo);tracks.forEach(t=>t.gain.gain.setTargetAtTime(t.mute||(solo&&!t.solo)?0:t.volume,ctx?ctx.currentTime:0,.02))}
+async function loadFiles(files){let c=audio();$("loadstatus").textContent="読み込み中…";for(let f of files){try{let b=await c.decodeAudioData(await f.arrayBuffer());buildTrack(f.name,b)}catch(e){$("loadstatus").textContent+=` 読込失敗: ${f.name}`}}renderTracks();$("loadstatus").textContent=`${tracks.length} パートを読み込みました。`}
+function log(action,index,value){if(!recording)return;logs.push({time:now(),target:$("target").value,action,index,value});$("log").textContent=`記録 ${logs.length} 件 · 最終操作 ${action} · ${fmt(now())}`}
+function applyFx(key,on){let target=$("target").value,selected=target==="all"?tracks:[tracks[+target]].filter(Boolean);selected.forEach(t=>{if(on)t.fx[key]=Number($("strength").value)/100;else delete t.fx[key]});let was=playing;if(was){let pos=now();pause();offset=pos;start()}$("fxstatus").textContent=`${key}：${on?"ON":"OFF"}（${target==="all"?"全体":tracks[+target]?.name||"対象"}）`;log("fx:"+key,null,on)}
+document.querySelectorAll("[data-fx]").forEach(b=>{let key=b.dataset.fx;if(["stutter","glitch","tapestop"].includes(key)){b.addEventListener("pointerdown",e=>{e.preventDefault();if(held)return;held=key;b.classList.add("active");applyFx(key,true)});["pointerup","pointercancel","lostpointercapture"].forEach(ev=>b.addEventListener(ev,()=>{if(held===key){applyFx(key,false);held=null;b.classList.remove("active")}}));window.addEventListener("blur",()=>{if(held===key){applyFx(key,false);held=null;b.classList.remove("active")}})}else b.onclick=()=>{let on=!b.classList.contains("active");b.classList.toggle("active",on);applyFx(key,on)}})
+$("files").onchange=e=>loadFiles([...e.target.files]);$("demo").onclick=()=>{let c=audio(),b=c.createBuffer(1,c.sampleRate*3,c.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++){let t=i/c.sampleRate;a[i]=.18*Math.sin(2*Math.PI*(220+80*Math.sin(t*2))*t)*Math.exp(-t*.5)}tracks=[];buildTrack("Demo Tone.wav",b,"other");renderTracks();$("loadstatus").textContent="3秒のデモ音を読み込みました。"};
+$("clear").onclick=()=>{pause();tracks=[];offset=0;renderTracks();$("loadstatus").textContent="音源をクリアしました。"};
+$("play").onclick=start;$("pause").onclick=pause;$("rewind").onclick=()=>{pause();offset=0;$("seek").value=0;$("clock").textContent="00:00"};$("seek").oninput=e=>seek(+e.target.value);
+$("strength").oninput=e=>$("strengthval").textContent=e.target.value+"%";$("mix").oninput=e=>$("mixval").textContent=e.target.value+"%";$("cutoff").oninput=e=>$("cutval").textContent=e.target.value+" Hz";
+$("record").onclick=()=>{recording=!recording;$("record").textContent=recording?"● 記録 ON":"● 記録 OFF";$("record").classList.toggle("active",recording);if(recording)log("record-start",null,true)};
+$("undo").onclick=()=>{logs.pop();$("log").textContent=`記録 ${logs.length} 件`};
+$("clearlog").onclick=()=>{if(confirm("操作記録をすべて消去しますか？")){logs=[];$("log").textContent="記録 0 件"}};
+$("release").onclick=()=>{tracks.forEach(t=>t.fx={});document.querySelectorAll("[data-fx]").forEach(b=>b.classList.remove("active"));$("fxstatus").textContent="全効果を解除しました。";let was=playing,p=now();if(was){pause();offset=p;start()}log("release-all",null,true)};
+$("fade").onclick=()=>{tracks.forEach(t=>{if(t.category!=="vocal"){t.volume=0;t.mute=true}});applyVolumes();log("fade-out",null,true);renderTracks()};
+$("restore").onclick=()=>{tracks.forEach(t=>{t.volume=1;t.mute=false});applyVolumes();log("restore",null,true);renderTracks()};
+$("apply").onclick=()=>{let n=$("name").value.trim()||"てろん";$("brand").textContent=n.replace(/\s*FX$/i,"")+" FX";document.documentElement.style.setProperty("--accent",$("color").value)};
+function wav(buffer){let n=buffer.length,ch=2,sr=buffer.sampleRate,bits=16,ab=new ArrayBuffer(44+n*ch*2),v=new DataView(ab);function str(o,s){for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))}str(0,"RIFF");v.setUint32(4,36+n*ch*2,true);str(8,"WAVE");str(12,"fmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,ch,true);v.setUint32(24,sr,true);v.setUint32(28,sr*ch*2,true);v.setUint16(32,ch*2,true);v.setUint16(34,bits,true);str(36,"data");v.setUint32(40,n*ch*2,true);let l=buffer.getChannelData(0),r=buffer.numberOfChannels>1?buffer.getChannelData(1):l,o=44;for(let i=0;i<n;i++){for(let a of [l[i],r[i]]){let x=Math.max(-1,Math.min(1,a));v.setInt16(o,x<0?x*32768:x*32767,true);o+=2}}return new Blob([ab],{type:"audio/wav"})}
+$("render").onclick=async()=>{if(!tracks.length){$("exportstatus").textContent="音源を読み込んでください。";return}try{$("exportstatus").textContent="WAV を生成中…";let sr=44100,dur=Math.max(...tracks.map(t=>t.buffer.duration))+2,off=new OfflineAudioContext(2,Math.ceil(sr*dur),sr),dest=off.destination;tracks.forEach(t=>{let s=off.createBufferSource(),g=off.createGain();s.buffer=t.buffer;g.gain.value=t.mute?0:t.volume;s.connect(g);g.connect(dest);s.start(0)});let b=await off.startRendering(),blob=wav(b);if(renderedUrl)URL.revokeObjectURL(renderedUrl);renderedUrl=URL.createObjectURL(blob);$("preview").src=renderedUrl;$("preview").style.display="block";$("download").href=renderedUrl;$("download").download=($("brand").textContent.replace(/[^\wぁ-んァ-ヶ一-龠ー]/g,"_"))+"_mix.wav";$("download").style.display="block";$("exportstatus").textContent="生成完了。試聴してから WAV を保存できます。"}catch(e){$("exportstatus").textContent="書き出し失敗: "+e.message}};
+})();
+</script></body></html>
